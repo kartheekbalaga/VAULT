@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+
+/* ==========================================================================
+   VAULT Design System Tokens (Dark Editorial Default + Warm Cream Light)
+   Colors: obsidian black, charcoal, cream, subtle champagne & brushed silver
+   ========================================================================== */
+
+:root,
+[data-theme='dark'] {
+  --bg-canvas: #09090b;
+  --bg-surface: #121215;
+  --bg-elevated: #1a1a1f;
+  --bg-subtle: #232329;
+  --bg-glass: rgba(18, 18, 21, 0.82);
+
+  --text-primary: #f5f0e8;
+  --text-secondary: #bab3a6;
+  --text-muted: #7d776e;
+  --text-on-accent: #0c0c0e;
+
+  --accent-champagne: #d4b88c;
+  --accent-champagne-hover: #e2caa2;
+  --accent-champagne-soft: rgba(212, 184, 140, 0.14);
+  --accent-silver: #c2c6cf;
+  --accent-silver-soft: rgba(194, 198, 207, 0.12);
+
+  --border-subtle: rgba(245, 240, 232, 0.09);
+  --border-strong: rgba(212, 184, 140, 0.36);
+
+  --status-danger: #d97373;
+  --status-danger-soft: rgba(217, 115, 115, 0.14);
+  --status-success: #8bb89a;
+  --status-success-soft: rgba(139, 184, 154, 0.14);
+
+  --shadow-editorial: 0 24px 60px -20px rgba(0, 0, 0, 0.72);
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg-canvas: #f7f4ee;
+  --bg-surface: #ffffff;
+  --bg-elevated: #efeae0;
+  --bg-subtle: #e5dfd2;
+  --bg-glass: rgba(247, 244, 238, 0.86);
+
+  --text-primary: #121214;
+  --text-secondary: #4a4741;
+  --text-muted: #78736a;
+  --text-on-accent: #fdfbf7;
+
+  --accent-champagne: #9a7b4f;
+  --accent-champagne-hover: #83663d;
+  --accent-champagne-soft: rgba(154, 123, 79, 0.12);
+  --accent-silver: #6b717c;
+  --accent-silver-soft: rgba(107, 113, 124, 0.12);
+
+  --border-subtle: rgba(18, 18, 20, 0.1);
+  --border-strong: rgba(154, 123, 79, 0.42);
+
+  --status-danger: #b54545;
+  --status-danger-soft: rgba(181, 69, 69, 0.12);
+  --status-success: #3c7552;
+  --status-success-soft: rgba(60, 117, 82, 0.12);
+
+  --shadow-editorial: 0 24px 60px -24px rgba(18, 18, 20, 0.16);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-subtle: var(--bg-subtle);
+
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+
+  --color-champagne: var(--accent-champagne);
+  --color-champagne-hover: var(--accent-champagne-hover);
+  --color-silver: var(--accent-silver);
+
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --font-serif: var(--font-cormorant), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background-color: var(--accent-champagne-soft);
+    color: var(--text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
