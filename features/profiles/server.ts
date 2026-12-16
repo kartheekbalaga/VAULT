@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import { getActiveProfileFromCookie } from '@/lib/security/profile-session';
+import type { Avatar2DIdentity } from '@/features/avatar/types';
 import type { FamilyProfile, HouseholdAccount } from './types';
 
 interface ProfileDbRow {
@@ -104,6 +105,37 @@ export async function getAuthenticatedProfileWorkspace() {
   }
 
   const profiles = ((rows ?? []) as ProfileDbRow[]).map(sanitizeProfileRow);
+
+  // Attach 2D avatar preview if avatar_configs exists for any profile
+  if (profiles.length > 0) {
+    const { data: avatarRows } = await supabase
+      .from('avatar_configs')
+      .select('profile_id, hair_style, hair_color, skin_tone, face_shape, expression, pose')
+      .in(
+        'profile_id',
+        profiles.map((p) => p.id),
+      );
+
+    if (avatarRows) {
+      const byProfile = new Map(
+        (avatarRows as Array<Avatar2DIdentity & { profile_id: string }>).map((a) => [
+          a.profile_id,
+          {
+            hair_style: a.hair_style,
+            hair_color: a.hair_color,
+            skin_tone: a.skin_tone,
+            face_shape: a.face_shape,
+            expression: a.expression,
+            pose: a.pose,
+          },
+        ]),
+      );
+      for (const p of profiles) {
+        p.avatar_preview = byProfile.get(p.id) ?? null;
+      }
+    }
+  }
+
   const session = await getActiveProfileFromCookie();
   const activeProfile =
     session && session.accountId === account.id

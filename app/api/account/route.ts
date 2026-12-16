@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/supabase/env';
+import { getSupabasePublicEnv, isSupabaseConfigured } from '@/lib/supabase/env';
+import { clearActiveProfileCookie } from '@/lib/security/profile-session';
+import { deleteProfileStorageFiles } from '@/lib/security/storage-cleanup';
+import { logError } from '@/lib/logger';
 import { ensureHouseholdAccount } from '@/features/profiles/server';
 
 export async function PATCH(request: Request) {
@@ -70,7 +73,91 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ account: data });
   } catch (err) {
+    logError('api.account.patch', err);
     const message = err instanceof Error ? err.message : 'Failed to update household settings';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ error: 'Supabase is not configured' }, { status: 503 });
+  }
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = (await request.json().catch(() => ({}))) as { confirm?: string };
+    if (body.confirm !== 'DELETE') {
+      return NextResponse.json(
+        { error: 'Explicit confirmation ("DELETE") is required to delete your account.' },
+        { status: 400 },
+      );
+    }
+
+    const account = await ensureHouseholdAccount(supabase, user.id);
+
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('account_id', account.id);
+
+    let removedFileCount = 0;
+    for (const p of (profiles ?? []) as { id: string }[]) {
+      const removed = await deleteProfileStorageFiles(supabase, p.id);
+      removedFileCount += removed.wardrobePaths.length + removed.avatarPaths.length;
+    }
+
+    const { error: deleteErr } = await supabase
+      .from('accounts')
+      .delete()
+      .eq('id', account.id)
+      .eq('owner_user_id', user.id);
+
+    if (deleteErr) {
+      return NextResponse.json({ error: deleteErr.message }, { status: 400 });
+    }
+
+    await clearActiveProfileCookie();
+
+    // Optionally remove the Supabase Auth login record when SUPABASE_SERVICE_ROLE_KEY is set on server
+    let authUserDeleted = false;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    if (serviceKey && !serviceKey.includes('your-supabase-service-role-key')) {
+      try {
+        const { url } = getSupabasePublicEnv();
+        const adminRes = await fetch(`${url}/auth/v1/admin/users/${user.id}`, {
+          method: 'DELETE',
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+        });
+        authUserDeleted = adminRes.ok;
+      } catch (err) {
+        logError('api.account.delete_auth_user', err);
+      }
+    }
+
+    await supabase.auth.signOut().catch(() => undefined);
+
+    return NextResponse.json({
+      deleted: true,
+      accountId: account.id,
+      deletedProfilesCount: (profiles ?? []).length,
+      removedFilesCount: removedFileCount,
+      authUserDeleted,
+    });
+  } catch (err) {
+    logError('api.account.delete', err);
+    const message = err instanceof Error ? err.message : 'Failed to delete household account';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

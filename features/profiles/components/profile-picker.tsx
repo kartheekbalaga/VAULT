@@ -392,6 +392,7 @@ export function ProfilePicker({
                     avatarKey={profile.avatar_key}
                     accentColor={profile.accent_color}
                     name={profile.name}
+                    avatarPreview={profile.avatar_preview}
                     size="lg"
                     className="group-hover:scale-105"
                   />

@@ -4,12 +4,16 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  BarChart3,
+  CalendarDays,
   ChevronDown,
   Heart,
   Layers,
   Lock,
   LogOut,
   Moon,
+  ShieldCheck,
+  Sliders,
   Sparkles,
   Sun,
   User,
@@ -30,11 +34,17 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS = [
-  { href: '/vault', label: 'My Vault', icon: Layers },
-  { href: '/studio', label: 'Outfit Studio', icon: Sparkles },
-  { href: '/favorites', label: 'Favorites', icon: Heart },
-  { href: '/avatar', label: 'Avatar Studio', icon: User },
+const PRIMARY_NAV_ITEMS = [
+  { href: '/vault', label: 'My Vault', shortLabel: 'Vault', icon: Layers },
+  { href: '/studio', label: 'Outfit Studio', shortLabel: 'Studio', icon: Sparkles },
+  { href: '/favorites', label: 'Favorites', shortLabel: 'Favorites', icon: Heart },
+  { href: '/avatar', label: 'Avatar Studio', shortLabel: 'Avatar', icon: User },
+];
+
+const INSIGHT_NAV_ITEMS = [
+  { href: '/style', label: 'My Style', icon: Sliders },
+  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/calendar', label: 'Calendar', icon: CalendarDays },
 ];
 
 export function AppShell({ profiles, activeProfile, householdName, children }: AppShellProps) {
@@ -109,9 +119,15 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] pb-20 text-[var(--text-primary)] md:pb-0">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-[var(--accent-champagne)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--text-on-accent)]"
+      >
+        Skip to content
+      </a>
       {/* Desktop & Tablet Header */}
       <header
-        className="sticky top-0 z-40 border-b border-[var(--border-subtle)] backdrop-blur-md"
+        className="sticky top-0 z-40 border-b border-[var(--border-subtle)] backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
         style={{ backgroundColor: 'var(--bg-glass)' }}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -131,8 +147,8 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
           </Link>
 
           {/* Primary Navigation (Desktop & Tablet) */}
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
-            {NAV_ITEMS.map((item) => {
+          <nav aria-label="Main navigation" className="hidden items-center gap-0.5 md:flex">
+            {PRIMARY_NAV_ITEMS.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
               return (
@@ -140,17 +156,38 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium tracking-[0.12em] uppercase transition-colors',
+                    'flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[11px] font-medium tracking-[0.1em] uppercase transition-colors xl:px-3',
                     active
                       ? 'bg-[var(--accent-champagne-soft)] text-[var(--accent-champagne)]'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]',
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{item.label}</span>
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="whitespace-nowrap">{item.label}</span>
                 </Link>
               );
             })}
+            <span className="hidden items-center gap-0.5 xl:flex">
+              {INSIGHT_NAV_ITEMS.map((item) => {
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[11px] font-medium tracking-[0.1em] uppercase transition-colors xl:px-3',
+                      active
+                        ? 'bg-[var(--accent-champagne-soft)] text-[var(--accent-champagne)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </span>
           </nav>
 
           {/* Right Controls: Theme Toggle + Active Profile Switcher */}
@@ -178,6 +215,7 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
                       avatarKey={activeProfile.avatar_key}
                       accentColor={activeProfile.accent_color}
                       name={activeProfile.name}
+                      avatarPreview={activeProfile.avatar_preview}
                       size="sm"
                     />
                     <span className="max-w-[96px] truncate text-xs font-medium text-[var(--text-primary)] sm:max-w-[140px]">
@@ -231,6 +269,7 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
                                 avatarKey={p.avatar_key}
                                 accentColor={p.accent_color}
                                 name={p.name}
+                                avatarPreview={p.avatar_preview}
                                 size="sm"
                               />
                               <span className="truncate font-medium">{p.name}</span>
@@ -246,6 +285,25 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
 
                     <div className="my-2 border-t border-[var(--border-subtle)]" />
 
+                    <div className="space-y-0.5">
+                      {INSIGHT_NAV_ITEMS.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs tracking-wider text-[var(--text-secondary)] uppercase transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                            {item.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    <div className="my-2 border-t border-[var(--border-subtle)]" />
+
                     <Link
                       href="/profiles"
                       onClick={() => setMenuOpen(false)}
@@ -253,6 +311,15 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
                     >
                       <Users className="h-3.5 w-3.5" />
                       Manage Profiles
+                    </Link>
+
+                    <Link
+                      href="/privacy"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs tracking-wider text-[var(--text-secondary)] uppercase transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Privacy &amp; Data
                     </Link>
 
                     <button
@@ -271,8 +338,35 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
         </div>
       </header>
 
+      {/* Mobile & Tablet Secondary Insights Bar (375px & 768px safe) */}
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 xl:hidden">
+        <div className="flex items-center gap-2 overflow-x-auto">
+          {INSIGHT_NAV_ITEMS.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium tracking-wider uppercase',
+                  active
+                    ? 'border-[var(--accent-champagne)] bg-[var(--accent-champagne-soft)] text-[var(--accent-champagne)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]',
+                )}
+              >
+                <Icon className="h-3 w-3" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">{children}</main>
+      <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        {children}
+      </main>
 
       {/* Mobile Bottom Navigation (375px / <768px) */}
       <nav
@@ -280,7 +374,7 @@ export function AppShell({ profiles, activeProfile, householdName, children }: A
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-[var(--border-subtle)] backdrop-blur-md md:hidden"
         style={{ backgroundColor: 'var(--bg-glass)' }}
       >
-        {NAV_ITEMS.map((item) => {
+        {PRIMARY_NAV_ITEMS.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
           return (

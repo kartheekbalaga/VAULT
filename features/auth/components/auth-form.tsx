@@ -296,6 +296,11 @@ export function AuthForm({ mode, supabaseConfigured, nextPath = '/profiles' }: A
                     </Link>
                   </>
                 )}
+                <p className="mt-3 text-xs text-[var(--text-muted)]">
+                  <Link href="/privacy" className="hover:text-[var(--text-primary)] hover:underline">
+                    Privacy &amp; Data Policy
+                  </Link>
+                </p>
               </div>
             </CardContent>
           </Card>

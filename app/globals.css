@@ -15,7 +15,7 @@
 
   --text-primary: #f5f0e8;
   --text-secondary: #bab3a6;
-  --text-muted: #7d776e;
+  --text-muted: #9e978d;
   --text-on-accent: #0c0c0e;
 
   --accent-champagne: #d4b88c;
@@ -45,11 +45,11 @@
 
   --text-primary: #121214;
   --text-secondary: #4a4741;
-  --text-muted: #78736a;
+  --text-muted: #5c574f;
   --text-on-accent: #fdfbf7;
 
-  --accent-champagne: #9a7b4f;
-  --accent-champagne-hover: #83663d;
+  --accent-champagne: #82643a;
+  --accent-champagne-hover: #6d532f;
   --accent-champagne-soft: rgba(154, 123, 79, 0.12);
   --accent-silver: #6b717c;
   --accent-silver-soft: rgba(107, 113, 124, 0.12);
@@ -109,6 +109,11 @@
   ::selection {
     background-color: var(--accent-champagne-soft);
     color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-champagne);
+    outline-offset: 2px;
   }
 }
 

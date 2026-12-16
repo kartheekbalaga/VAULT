@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import { hashPin, isValidPinFormat } from '@/lib/security/pin';
+import { deleteProfileStorageFiles } from '@/lib/security/storage-cleanup';
 import {
   clearActiveProfileCookie,
   getActiveProfileFromCookie,
@@ -134,6 +135,20 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
 
     const account = await ensureHouseholdAccount(supabase, user.id);
 
+    // Verify profile belongs to this household BEFORE removing Storage objects
+    const { data: ownedProfile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', id)
+      .eq('account_id', account.id)
+      .maybeSingle();
+
+    if (!ownedProfile) {
+      return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
+    }
+
+    const removedStorage = await deleteProfileStorageFiles(supabase, id);
+
     const { data, error } = await supabase
       .from('profiles')
       .delete()
@@ -154,7 +169,10 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
       await clearActiveProfileCookie();
     }
 
-    return NextResponse.json({ deletedId: id });
+    return NextResponse.json({
+      deletedId: id,
+      removedFiles: removedStorage.wardrobePaths.length + removedStorage.avatarPaths.length,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to delete profile';
     return NextResponse.json({ error: message }, { status: 500 });

@@ -1,9 +1,12 @@
+import { Avatar2DRig } from '@/features/avatar/components/avatar-2d-rig';
+import type { Avatar2DIdentity } from '@/features/avatar/types';
 import { cn } from '@/lib/utils';
 
 interface ProfileAvatarProps {
   avatarKey: string;
   accentColor: string;
   name: string;
+  avatarPreview?: Avatar2DIdentity | null;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }
@@ -84,6 +87,7 @@ export function ProfileAvatar({
   avatarKey,
   accentColor,
   name,
+  avatarPreview,
   size = 'md',
   className,
 }: ProfileAvatarProps) {
@@ -92,7 +96,7 @@ export function ProfileAvatar({
   return (
     <div
       className={cn(
-        'relative flex shrink-0 items-center justify-center rounded-full border bg-[var(--bg-elevated)] transition-transform duration-200',
+        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-[var(--bg-elevated)] transition-transform duration-200',
         sizeMap[size],
         className,
       )}
@@ -102,7 +106,11 @@ export function ProfileAvatar({
         boxShadow: `inset 0 0 24px ${accentColor}18`,
       }}
     >
-      {renderEditorialGlyph(avatarKey, initial)}
+      {avatarPreview ? (
+        <Avatar2DRig config={avatarPreview} compact className="h-full w-full" />
+      ) : (
+        renderEditorialGlyph(avatarKey, initial)
+      )}
     </div>
   );
 }

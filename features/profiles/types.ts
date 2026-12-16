@@ -1,3 +1,5 @@
+import type { Avatar2DIdentity } from '@/features/avatar/types';
+
 export type ProfileRole = 'admin' | 'member' | 'child';
 export type TempUnit = 'C' | 'F';
 export type MeasurementUnit = 'metric' | 'imperial';
@@ -29,6 +31,7 @@ export interface FamilyProfile {
   measurement_unit: MeasurementUnit | null;
   currency: CurrencyCode | null;
   is_shared_default: boolean;
+  avatar_preview?: Avatar2DIdentity | null;
   created_at: string;
   updated_at: string;
 }
