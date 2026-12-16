@@ -100,27 +100,29 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const fullBuffer = Buffer.from(await fullFile.arrayBuffer());
     const thumbBuffer = Buffer.from(await thumbBlob.arrayBuffer());
 
-    const { error: uploadFullErr } = await ctx.supabase.storage
-      .from(WARDROBE_BUCKET)
-      .upload(storagePath, fullBuffer, {
+    const [{ error: uploadFullErr }, { error: uploadThumbErr }] = await Promise.all([
+      ctx.supabase.storage.from(WARDROBE_BUCKET).upload(storagePath, fullBuffer, {
         contentType: mimeType,
         upsert: false,
-      });
-
-    if (uploadFullErr) {
-      return NextResponse.json({ error: uploadFullErr.message }, { status: 400 });
-    }
-
-    const { error: uploadThumbErr } = await ctx.supabase.storage
-      .from(WARDROBE_BUCKET)
-      .upload(thumbnailPath, thumbBuffer, {
+      }),
+      ctx.supabase.storage.from(WARDROBE_BUCKET).upload(thumbnailPath, thumbBuffer, {
         contentType: thumbMime,
         upsert: false,
-      });
+      }),
+    ]);
 
-    if (uploadThumbErr) {
-      await ctx.supabase.storage.from(WARDROBE_BUCKET).remove([storagePath]);
-      return NextResponse.json({ error: uploadThumbErr.message }, { status: 400 });
+    if (uploadFullErr || uploadThumbErr) {
+      const toRemove = [
+        ...(uploadFullErr ? [] : [storagePath]),
+        ...(uploadThumbErr ? [] : [thumbnailPath]),
+      ];
+      if (toRemove.length > 0) {
+        await ctx.supabase.storage.from(WARDROBE_BUCKET).remove(toRemove);
+      }
+      return NextResponse.json(
+        { error: uploadFullErr?.message ?? uploadThumbErr?.message ?? 'Photo upload failed' },
+        { status: 400 },
+      );
     }
 
     const hasPrimary = (existingPhotos ?? []).some((p) => p.is_primary);

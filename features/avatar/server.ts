@@ -167,7 +167,7 @@ export async function processImageJob(
   jobId: string,
   profileId: string,
   generator: ImageGenerator,
-): Promise<void> {
+): Promise<ImageJobRecord | null> {
   const { data: job, error: fetchErr } = await supabase
     .from('image_jobs')
     .select('*')
@@ -175,7 +175,7 @@ export async function processImageJob(
     .eq('profile_id', profileId)
     .maybeSingle();
 
-  if (fetchErr || !job) return;
+  if (fetchErr || !job) return null;
   const typedJob = job as ImageJobRecord;
 
   await supabase
@@ -189,15 +189,17 @@ export async function processImageJob(
     .eq('profile_id', profileId);
 
   if (!generator.isEnabled()) {
-    await supabase
+    const { data: failedRow } = await supabase
       .from('image_jobs')
       .update({
         status: 'failed',
         error_message: 'Unavailable: no AI image provider is configured on this server.',
       })
       .eq('id', jobId)
-      .eq('profile_id', profileId);
-    return;
+      .eq('profile_id', profileId)
+      .select('*')
+      .maybeSingle();
+    return (failedRow as ImageJobRecord | null) ?? null;
   }
 
   let referenceBase64: string | null = null;
@@ -235,15 +237,20 @@ export async function processImageJob(
   });
 
   if (!output) {
-    await supabase
+    const providerMsg =
+      generator.getLastError?.() ||
+      'AI image provider failed, timed out, or rate-limited this request.';
+    const { data: failedRow } = await supabase
       .from('image_jobs')
       .update({
         status: 'failed',
-        error_message: 'AI image provider failed, timed out, or rate-limited this request.',
+        error_message: providerMsg,
       })
       .eq('id', jobId)
-      .eq('profile_id', profileId);
-    return;
+      .eq('profile_id', profileId)
+      .select('*')
+      .maybeSingle();
+    return (failedRow as ImageJobRecord | null) ?? null;
   }
 
   const ext =
@@ -256,15 +263,17 @@ export async function processImageJob(
     .upload(storagePath, buffer, { contentType: output.mimeType, upsert: false });
 
   if (uploadErr) {
-    await supabase
+    const { data: failedRow } = await supabase
       .from('image_jobs')
       .update({
         status: 'failed',
         error_message: uploadErr.message,
       })
       .eq('id', jobId)
-      .eq('profile_id', profileId);
-    return;
+      .eq('profile_id', profileId)
+      .select('*')
+      .maybeSingle();
+    return (failedRow as ImageJobRecord | null) ?? null;
   }
 
   const { error: insertErr } = await supabase.from('generated_images').insert({
@@ -279,17 +288,23 @@ export async function processImageJob(
 
   if (insertErr) {
     await supabase.storage.from(AVATAR_BUCKET).remove([storagePath]);
-    await supabase
+    const { data: failedRow } = await supabase
       .from('image_jobs')
       .update({ status: 'failed', error_message: insertErr.message })
       .eq('id', jobId)
-      .eq('profile_id', profileId);
-    return;
+      .eq('profile_id', profileId)
+      .select('*')
+      .maybeSingle();
+    return (failedRow as ImageJobRecord | null) ?? null;
   }
 
-  await supabase
+  const { data: doneRow } = await supabase
     .from('image_jobs')
     .update({ status: 'done', error_message: null })
     .eq('id', jobId)
-    .eq('profile_id', profileId);
+    .eq('profile_id', profileId)
+    .select('*')
+    .maybeSingle();
+
+  return (doneRow as ImageJobRecord | null) ?? null;
 }

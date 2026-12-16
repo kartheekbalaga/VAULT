@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { toFriendlyApiError } from '@/lib/errors';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import { requireActiveWardrobeContext } from '@/features/wardrobe/server';
 import { getAvatarConfigForProfile } from '@/features/avatar/server';
@@ -121,13 +122,18 @@ export async function PUT(request: Request) {
       .upsert(updates, { onConflict: 'profile_id' });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json(
+        { error: toFriendlyApiError('api.avatar.config.put', error, 'Could not save avatar settings.') },
+        { status: 400 },
+      );
     }
 
     const config = await getAvatarConfigForProfile(ctx.supabase, ctx.activeProfile.id);
     return NextResponse.json({ config }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to save avatar config';
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json(
+      { error: toFriendlyApiError('api.avatar.config.put', err, 'Failed to save avatar settings.') },
+      { status: 400 },
+    );
   }
 }

@@ -16,4 +16,5 @@ export interface ImageGenerator {
   readonly providerName: string;
   isEnabled(): boolean;
   generate(input: ImageGenerationInput): Promise<ImageGenerationOutput | null>;
+  getLastError?(): string | null;
 }

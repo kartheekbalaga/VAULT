@@ -24,7 +24,6 @@ const STATUS_BADGE_CLASSES: Record<ItemStatus, string> = {
 
 export function WardrobeCard({
   item,
-  index,
   onOpenDetail,
   onToggleFavorite,
   onCycleStatus,
@@ -38,11 +37,10 @@ export function WardrobeCard({
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.42,
-        delay: Math.min(index * 0.04, 0.32),
+        duration: 0.18,
         ease: [0.22, 1, 0.36, 1],
       }}
       className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-colors duration-200 hover:border-[var(--border-strong)]"

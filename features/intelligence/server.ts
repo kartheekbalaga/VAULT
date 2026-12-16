@@ -115,7 +115,7 @@ export async function listFeedbackForProfile(
 ): Promise<RecommendationFeedbackRecord[]> {
   const { data, error } = await supabase
     .from('recommendation_feedback')
-    .select('id, profile_id, outfit_snapshot, item_ids, decision, reason, created_at')
+    .select('id, profile_id, outfit_snapshot, item_ids, feedback_type, reason, created_at')
     .eq('profile_id', profileId)
     .order('created_at', { ascending: false })
     .limit(120);
@@ -132,7 +132,7 @@ export async function computeAndPersistStyleForProfile(
   profileId: string,
 ): Promise<LearnedStyleProfile> {
   const [items, outfits, wearHistory, feedback, existing] = await Promise.all([
-    listWardrobeItemsForProfile(supabase, profileId),
+    listWardrobeItemsForProfile(supabase, profileId, { signUrls: false }),
     listSavedOutfitsForProfile(supabase, profileId),
     listOutfitHistoryForProfile(supabase, profileId, 120),
     listFeedbackForProfile(supabase, profileId),

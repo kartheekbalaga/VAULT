@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { toFriendlyApiError } from '@/lib/errors';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import { requireActiveWardrobeContext } from '@/features/wardrobe/server';
 import { buildEmptyLearnedStyle } from '@/features/intelligence/style-learner';
@@ -133,8 +134,16 @@ export async function PATCH(request: Request) {
     const saved = await saveStylePreferencesForProfile(ctx.supabase, next);
     return NextResponse.json({ stored: true, preferences: saved });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to update style preferences';
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json(
+      {
+        error: toFriendlyApiError(
+          'api.style.patch',
+          err,
+          'Could not save style preferences. Please try again.',
+        ),
+      },
+      { status: 400 },
+    );
   }
 }
 

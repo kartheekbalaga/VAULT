@@ -16,4 +16,5 @@ export interface ItemRecognizer {
   readonly providerName: string;
   isEnabled(): boolean;
   recognize(input: ItemRecognitionInput): Promise<ItemRecognitionSuggestion | null>;
+  getLastError?(): string | null;
 }

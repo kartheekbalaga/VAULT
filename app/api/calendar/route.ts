@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { toFriendlyApiError } from '@/lib/errors';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import {
   listWardrobeItemsForProfile,
@@ -114,13 +115,19 @@ export async function POST(request: Request) {
 
     if (error || !data) {
       return NextResponse.json(
-        { error: error?.message ?? 'Could not schedule outfit' },
+        {
+          error: toFriendlyApiError(
+            'api.calendar.post',
+            error,
+            'Could not schedule outfit on that date.',
+          ),
+        },
         { status: 400 },
       );
     }
 
     const [items, history, entries] = await Promise.all([
-      listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id),
+      listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id, { signUrls: false }),
       listOutfitHistoryForProfile(ctx.supabase, ctx.activeProfile.id, 90),
       listCalendarEntriesForProfile(ctx.supabase, ctx.activeProfile.id),
     ]);

@@ -6,11 +6,13 @@ import { ProfilePicker } from '@/features/profiles/components/profile-picker';
 import type { FamilyProfile, HouseholdAccount } from '@/features/profiles/types';
 
 const pushMock = vi.fn();
+const replaceMock = vi.fn();
 const refreshMock = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: pushMock,
+    replace: replaceMock,
     refresh: refreshMock,
   }),
 }));
@@ -123,7 +125,7 @@ describe('ProfilePicker (3+ profiles & management)', () => {
           method: 'POST',
         }),
       );
-      expect(pushMock).toHaveBeenCalledWith('/vault');
+      expect(replaceMock).toHaveBeenCalledWith('/vault');
     });
   });
 

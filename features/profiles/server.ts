@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
@@ -76,7 +77,7 @@ export async function ensureHouseholdAccount(
   return created as HouseholdAccount;
 }
 
-export async function getAuthenticatedProfileWorkspace() {
+export const getAuthenticatedProfileWorkspace = cache(async () => {
   if (!isSupabaseConfigured()) {
     return null;
   }
@@ -148,4 +149,4 @@ export async function getAuthenticatedProfileWorkspace() {
     profiles,
     activeProfile,
   };
-}
+});

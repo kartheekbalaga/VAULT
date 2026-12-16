@@ -44,7 +44,7 @@ export default async function AnalyticsPage() {
   }
 
   const [items, history] = await Promise.all([
-    listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id),
+    listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id, { signUrls: false }),
     listOutfitHistoryForProfile(ctx.supabase, ctx.activeProfile.id, 180),
   ]);
 

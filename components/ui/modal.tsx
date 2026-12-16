@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -15,12 +15,20 @@ export interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, description, children, className }: ModalProps) {
+  const modalId = useId();
+  const onCloseRef = useRef(onClose);
+  const pushedHistoryRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
     };
 
@@ -28,11 +36,48 @@ export function Modal({ open, onClose, title, description, children, className }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    // Push a lightweight history sentinel so mobile Back closes the modal instead of leaving the page
+    let hasPopListener = false;
+    const handlePopState = () => {
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        onCloseRef.current();
+      }
+    };
+
+    try {
+      const currentState =
+        typeof window.history.state === 'object' && window.history.state !== null
+          ? window.history.state
+          : {};
+      if (currentState.__vaultModalId !== modalId) {
+        window.history.pushState({ ...currentState, __vaultModalId: modalId }, '');
+        pushedHistoryRef.current = true;
+      }
+      window.addEventListener('popstate', handlePopState);
+      hasPopListener = true;
+    } catch {
+      pushedHistoryRef.current = false;
+    }
+
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = prevOverflow;
+      if (hasPopListener) {
+        window.removeEventListener('popstate', handlePopState);
+      }
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        try {
+          if (window.history.state?.__vaultModalId === modalId) {
+            window.history.back();
+          }
+        } catch {
+          // Ignore environments without history manipulation
+        }
+      }
     };
-  }, [open, onClose]);
+  }, [open, modalId]);
 
   return (
     <AnimatePresence>
@@ -47,7 +92,7 @@ export function Modal({ open, onClose, title, description, children, className }
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.18 }}
             onClick={onClose}
             className="fixed inset-0 bg-black/75 backdrop-blur-sm"
             aria-hidden="true"
@@ -57,9 +102,9 @@ export function Modal({ open, onClose, title, description, children, className }
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'relative z-10 w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-[var(--text-primary)] shadow-2xl',
+              'relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-[var(--text-primary)] shadow-2xl sm:p-6',
               className,
             )}
           >

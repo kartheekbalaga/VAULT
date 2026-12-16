@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -35,6 +35,15 @@ export function MyStyleWorkspace({
   const [saving, setSaving] = useState(false);
   const [recomputing, setRecomputing] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const sliderSaveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (sliderSaveTimerRef.current !== null) {
+        window.clearTimeout(sliderSaveTimerRef.current);
+      }
+    };
+  }, []);
 
   const itemsById = new Map(items.map((item) => [item.id, item]));
 
@@ -254,13 +263,13 @@ export function MyStyleWorkspace({
               onChange={(e) => {
                 const val = Number(e.target.value);
                 setPrefs((prev) => ({ ...prev, influence_weight: val }));
+                if (sliderSaveTimerRef.current !== null) {
+                  window.clearTimeout(sliderSaveTimerRef.current);
+                }
+                sliderSaveTimerRef.current = window.setTimeout(() => {
+                  void patchPrefs({ influence_weight: val });
+                }, 350);
               }}
-              onMouseUp={(e) =>
-                void patchPrefs({ influence_weight: Number((e.target as HTMLInputElement).value) })
-              }
-              onTouchEnd={(e) =>
-                void patchPrefs({ influence_weight: Number((e.target as HTMLInputElement).value) })
-              }
               className="w-full accent-[var(--accent-champagne)]"
             />
             <p className="text-xs text-[var(--text-muted)]">

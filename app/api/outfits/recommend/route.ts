@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     };
 
     const [items, history, learnedPreferences] = await Promise.all([
-      listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id),
+      listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id, { signUrls: false }),
       listOutfitHistoryForProfile(ctx.supabase, ctx.activeProfile.id, 60),
       getStylePreferencesForProfile(ctx.supabase, ctx.activeProfile.id),
     ]);

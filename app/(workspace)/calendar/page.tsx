@@ -43,7 +43,9 @@ export default async function CalendarPage() {
     );
   }
 
-  const items = await listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id);
+  const items = await listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id, {
+    signUrls: false,
+  });
   const [entries, history, savedOutfits] = await Promise.all([
     listCalendarEntriesForProfile(ctx.supabase, ctx.activeProfile.id),
     listOutfitHistoryForProfile(ctx.supabase, ctx.activeProfile.id, 120),

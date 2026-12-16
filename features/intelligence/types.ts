@@ -114,7 +114,7 @@ export interface RecommendationFeedbackRecord {
   profile_id: string;
   outfit_snapshot: Record<string, unknown>;
   item_ids: string[];
-  decision: 'like' | 'reject';
+  feedback_type: 'like' | 'reject';
   reason: string | null;
   created_at: string;
 }

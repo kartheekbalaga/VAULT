@@ -74,7 +74,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const ownedItems = await listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id);
+    const ownedItems = await listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id, {
+      signUrls: false,
+    });
     const ownedById = new Map(ownedItems.map((i) => [i.id, i]));
 
     const validatedSlots: Array<{

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
+
+export const maxDuration = 30;
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { getImageGenerator } from '@/lib/ai/gemini-image-gen';
 import { requireActiveWardrobeContext } from '@/features/wardrobe/server';
@@ -135,13 +137,15 @@ export async function POST(request: Request) {
       );
     }
 
-    // Trigger asynchronous processing (status transitions: pending -> processing -> done/failed)
-    void processImageJob(ctx.supabase, createdJob.id, ctx.activeProfile.id, generator);
+    // Execute inside the request lifecycle so Vercel Serverless does not freeze background work
+    const finalJob =
+      (await processImageJob(ctx.supabase, createdJob.id, ctx.activeProfile.id, generator)) ??
+      createdJob;
 
     return NextResponse.json(
       {
         available: true,
-        job: createdJob,
+        job: finalJob,
         remainingQuota: Math.max(0, DAILY_LOOKBOOK_QUOTA - (used + 1)),
       },
       { status: 202, headers: { 'Cache-Control': 'private, no-store' } },

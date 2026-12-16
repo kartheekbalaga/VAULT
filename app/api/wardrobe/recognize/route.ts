@@ -87,7 +87,9 @@ export async function POST(request: Request) {
       return NextResponse.json({
         enabled: true,
         suggestion: null,
-        notice: 'AI recognition was unavailable or timed out. Continue manually.',
+        notice:
+          recognizer.getLastError?.() ??
+          'AI recognition was unavailable or timed out. Continue manually.',
       });
     }
 

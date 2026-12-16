@@ -100,7 +100,9 @@ export function ItemEditorModal({
       setMaterial(editingItem.material ?? '');
       setFit(editingItem.fit ?? '');
       setPurchasePrice(
-        editingItem.purchase_price !== null && editingItem.purchase_price !== undefined
+        editingItem.purchase_price !== null &&
+          editingItem.purchase_price !== undefined &&
+          Number(editingItem.purchase_price) > 0
           ? String(editingItem.purchase_price)
           : '',
       );
@@ -242,13 +244,14 @@ export function ItemEditorModal({
         enabled?: boolean;
         suggestion?: ItemRecognitionSuggestion | null;
         notice?: string;
+        error?: string;
       };
 
       if (!json.suggestion) {
         pushToast({
           tone: 'info',
           title: 'Manual entry active',
-          description: json.notice ?? 'AI recognition did not return suggestions.',
+          description: json.notice ?? json.error ?? 'AI recognition did not return suggestions.',
         });
         return;
       }
@@ -401,7 +404,10 @@ export function ItemEditorModal({
         seasons,
         material: material.trim() || null,
         fit: fit || null,
-        purchase_price: purchasePrice.trim() ? Number(purchasePrice.trim()) : null,
+        purchase_price:
+          purchasePrice.trim() && Number(purchasePrice.trim()) > 0
+            ? Number(purchasePrice.trim())
+            : null,
         status,
         is_favorite: isFavorite,
       };
@@ -491,16 +497,17 @@ export function ItemEditorModal({
                   type="button"
                   size="sm"
                   variant="secondary"
+                  disabled={!aiEnabled}
                   isLoading={recognizing}
                   onClick={handleRunAiRecognition}
                   title={
                     aiEnabled
                       ? 'Suggest category, colors, pattern, and occasions with AI'
-                      : 'Server AI recognizer is unconfigured; manual entry stays active'
+                      : 'Unavailable: no server AI key is configured; manual entry stays active'
                   }
                 >
                   <Sparkles className="h-3.5 w-3.5 text-[var(--accent-champagne)]" />
-                  {aiEnabled ? 'Auto-tag with AI' : 'AI Optional'}
+                  {aiEnabled ? 'Auto-tag with AI' : 'AI Unavailable'}
                 </Button>
               ) : null}
 

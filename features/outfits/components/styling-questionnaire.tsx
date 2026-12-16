@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, CloudSun, LocateFixed, SkipForward, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -54,7 +54,35 @@ export function StylingQuestionnaire({
   const [weatherSnapshot, setWeatherSnapshot] = useState<WeatherSnapshot | null>(null);
   const [weatherStatus, setWeatherStatus] = useState<string | null>(null);
   const [fetchingWeather, setFetchingWeather] = useState(false);
+  const pushedWizardStepsRef = useRef(0);
   const current = STEPS[stepIdx];
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (pushedWizardStepsRef.current > 0) {
+        pushedWizardStepsRef.current -= 1;
+        setStepIdx((prev) => Math.max(0, prev - 1));
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  function goToStep(nextIndex: number) {
+    const clamped = Math.max(0, Math.min(STEPS.length - 1, nextIndex));
+    if (clamped > stepIdx) {
+      try {
+        window.history.pushState(
+          { ...(window.history.state ?? {}), __vaultWizardStep: clamped },
+          '',
+        );
+        pushedWizardStepsRef.current += 1;
+      } catch {
+        // Ignore
+      }
+    }
+    setStepIdx(clamped);
+  }
 
   function handleRequestLocationWeather() {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -125,7 +153,7 @@ export function StylingQuestionnaire({
 
   function nextOrGenerate() {
     if (stepIdx < STEPS.length - 1) {
-      setStepIdx((prev) => prev + 1);
+      goToStep(stepIdx + 1);
     } else {
       onGenerate();
     }
@@ -175,7 +203,7 @@ export function StylingQuestionnaire({
             <button
               key={s.id}
               type="button"
-              onClick={() => setStepIdx(idx)}
+              onClick={() => goToStep(idx)}
               className={cn(
                 'shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition-colors',
                 isCurrent

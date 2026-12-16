@@ -126,15 +126,18 @@ export async function signWardrobePhotoPaths(
 async function hydrateWardrobeRows(
   supabase: SupabaseClient,
   rows: RawWardrobeItemRow[],
+  signUrls = true,
 ): Promise<WardrobeItem[]> {
   const allPaths: string[] = [];
-  for (const row of rows) {
-    for (const photo of row.item_photos ?? []) {
-      allPaths.push(photo.storage_path, photo.thumbnail_path);
+  if (signUrls) {
+    for (const row of rows) {
+      for (const photo of row.item_photos ?? []) {
+        allPaths.push(photo.storage_path, photo.thumbnail_path);
+      }
     }
   }
 
-  const signedMap = await signWardrobePhotoPaths(supabase, allPaths);
+  const signedMap = signUrls ? await signWardrobePhotoPaths(supabase, allPaths) : new Map<string, string>();
 
   return rows.map((row) => {
     const cat = unwrapJoin(row.categories);
@@ -166,7 +169,10 @@ async function hydrateWardrobeRows(
       material: row.material,
       fit: row.fit,
       purchase_price:
-        row.purchase_price !== null && row.purchase_price !== undefined
+        row.purchase_price !== null &&
+        row.purchase_price !== undefined &&
+        row.purchase_price !== '' &&
+        Number(row.purchase_price) > 0
           ? Number(row.purchase_price)
           : null,
       status: row.status,
@@ -222,7 +228,9 @@ const WARDROBE_ITEM_SELECT = `
 export async function listWardrobeItemsForProfile(
   supabase: SupabaseClient,
   profileId: string,
+  options?: { signUrls?: boolean },
 ): Promise<WardrobeItem[]> {
+  const signUrls = options?.signUrls ?? true;
   const { data, error } = await supabase
     .from('wardrobe_items')
     .select(WARDROBE_ITEM_SELECT)
@@ -243,13 +251,14 @@ export async function listWardrobeItemsForProfile(
         return hydrateWardrobeRows(
           supabase,
           (retry.data ?? []) as unknown as RawWardrobeItemRow[],
+          signUrls,
         );
       }
     }
     throw new Error(`Failed to load wardrobe items: ${error.message}`);
   }
 
-  return hydrateWardrobeRows(supabase, (data ?? []) as RawWardrobeItemRow[]);
+  return hydrateWardrobeRows(supabase, (data ?? []) as RawWardrobeItemRow[], signUrls);
 }
 
 export async function getWardrobeItemByIdForProfile(

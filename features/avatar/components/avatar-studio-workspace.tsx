@@ -365,11 +365,31 @@ export function AvatarStudioWorkspace({
       if (typeof json.remainingQuota === 'number') {
         setRemainingQuota(json.remainingQuota);
       }
-      pushToast({
-        tone: 'info',
-        title: 'AI generation job queued',
-        description: 'Status updates automatically while processing.',
-      });
+
+      if (json.job.status === 'done') {
+        const refreshRes = await fetch('/api/avatar/jobs');
+        if (refreshRes.ok) {
+          const refreshed = (await refreshRes.json()) as {
+            jobs?: ImageJobRecord[];
+            images?: GeneratedImageRecord[];
+          };
+          if (refreshed.jobs) setJobs(refreshed.jobs);
+          if (refreshed.images) setGeneratedImages(refreshed.images);
+        }
+        pushToast({ tone: 'success', title: 'AI fashion image ready' });
+      } else if (json.job.status === 'failed') {
+        pushToast({
+          tone: 'error',
+          title: 'AI image generation failed',
+          description: json.job.error_message ?? 'Provider unavailable.',
+        });
+      } else {
+        pushToast({
+          tone: 'info',
+          title: 'AI generation job queued',
+          description: 'Status updates automatically while processing.',
+        });
+      }
     } finally {
       setEnqueuingJob(false);
     }
@@ -383,7 +403,26 @@ export function AvatarStudioWorkspace({
       return;
     }
     setJobs((prev) => prev.map((j) => (j.id === json.job!.id ? json.job! : j)));
-    pushToast({ tone: 'info', title: 'Job re-queued' });
+    if (json.job.status === 'done') {
+      const refreshRes = await fetch('/api/avatar/jobs');
+      if (refreshRes.ok) {
+        const refreshed = (await refreshRes.json()) as {
+          jobs?: ImageJobRecord[];
+          images?: GeneratedImageRecord[];
+        };
+        if (refreshed.jobs) setJobs(refreshed.jobs);
+        if (refreshed.images) setGeneratedImages(refreshed.images);
+      }
+      pushToast({ tone: 'success', title: 'AI fashion image ready' });
+    } else if (json.job.status === 'failed') {
+      pushToast({
+        tone: 'error',
+        title: 'Retry failed',
+        description: json.job.error_message ?? 'Provider unavailable.',
+      });
+    } else {
+      pushToast({ tone: 'info', title: 'Job re-queued' });
+    }
   }
 
   async function handleDeleteGeneratedImage(imageId: string) {

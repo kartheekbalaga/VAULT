@@ -232,7 +232,7 @@ export function ProfilePicker({
         tone: 'success',
         title: `Entered ${json.activeProfile.name}'s Vault`,
       });
-      router.push('/vault');
+      router.replace('/vault');
       router.refresh();
     } catch {
       pushToast({ tone: 'error', title: 'Unable to activate profile' });
@@ -289,7 +289,7 @@ export function ProfilePicker({
       await fetch('/api/profiles/select', { method: 'DELETE' });
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signOut();
-      router.push('/login');
+      router.replace('/login');
       router.refresh();
     } catch {
       pushToast({ tone: 'error', title: 'Could not sign out' });

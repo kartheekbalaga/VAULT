@@ -45,7 +45,7 @@ export default async function MyStylePage() {
 
   const [stored, items] = await Promise.all([
     getStylePreferencesForProfile(ctx.supabase, ctx.activeProfile.id),
-    listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id),
+    listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id, { signUrls: false }),
   ]);
 
   return (

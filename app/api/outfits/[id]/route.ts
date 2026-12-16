@@ -60,7 +60,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         );
       }
 
-      const ownedItems = await listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id);
+      const ownedItems = await listWardrobeItemsForProfile(ctx.supabase, ctx.activeProfile.id, {
+        signUrls: false,
+      });
       const ownedById = new Map(ownedItems.map((i) => [i.id, i]));
 
       const validatedSlots: Array<{

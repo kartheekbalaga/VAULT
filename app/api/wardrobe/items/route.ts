@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { toFriendlyApiError } from '@/lib/errors';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import {
   getWardrobeItemByIdForProfile,
@@ -104,35 +105,56 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
-      purchasePrice = Math.round(parsed * 100) / 100;
+      purchasePrice = parsed > 0 ? Math.round(parsed * 100) / 100 : null;
+    }
+
+    const insertRow: Record<string, unknown> = {
+      profile_id: ctx.activeProfile.id,
+      name,
+      category_id: body.category_id,
+      subcategory_id: body.subcategory_id,
+      primary_color: primaryColor,
+      secondary_color: body.secondary_color?.trim() || null,
+      style: body.style?.trim() || 'Casual',
+      pattern: body.pattern?.trim() || 'Solid',
+      occasions,
+      seasons,
+      material: body.material?.trim() || null,
+      fit: body.fit?.trim() || null,
+      status,
+      is_favorite: Boolean(body.is_favorite ?? false),
+      is_shared: false,
+    };
+
+    if (purchasePrice !== null) {
+      insertRow.purchase_price = purchasePrice;
     }
 
     const { data: inserted, error } = await ctx.supabase
       .from('wardrobe_items')
-      .insert({
-        profile_id: ctx.activeProfile.id,
-        name,
-        category_id: body.category_id,
-        subcategory_id: body.subcategory_id,
-        primary_color: primaryColor,
-        secondary_color: body.secondary_color?.trim() || null,
-        style: body.style?.trim() || 'Casual',
-        pattern: body.pattern?.trim() || 'Solid',
-        occasions,
-        seasons,
-        material: body.material?.trim() || null,
-        fit: body.fit?.trim() || null,
-        purchase_price: purchasePrice,
-        status,
-        is_favorite: Boolean(body.is_favorite ?? false),
-        is_shared: false,
-      })
+      .insert(insertRow)
       .select('id')
       .single();
 
     if (error || !inserted) {
+      const rawMsg = error?.message ?? '';
+      if (rawMsg.includes('purchase_price')) {
+        return NextResponse.json(
+          {
+            error:
+              'Purchase price could not be saved because the database needs the latest SQL sync (run supabase/STABILIZATION_SYNC.sql in Supabase). Clear Purchase Price to save immediately without it.',
+          },
+          { status: 400 },
+        );
+      }
       return NextResponse.json(
-        { error: error?.message ?? 'Could not create wardrobe item.' },
+        {
+          error: toFriendlyApiError(
+            'api.wardrobe.items.create',
+            error,
+            'Could not save wardrobe piece. Please check your entries and retry.',
+          ),
+        },
         { status: 400 },
       );
     }

@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Archive, Heart, Plus, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { Button, Modal, useToast } from '@/components/ui';
@@ -47,7 +47,6 @@ export function MyVaultWorkspace({
   subcategories,
   aiEnabled,
 }: MyVaultWorkspaceProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { pushToast } = useToast();
@@ -63,10 +62,41 @@ export function MyVaultWorkspace({
   const [detailItemId, setDetailItemId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WardrobeItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [patchingIds, setPatchingIds] = useState<Set<string>>(new Set());
+  const urlSyncTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setItems(initialItems);
   }, [initialItems]);
+
+  useEffect(() => {
+    return () => {
+      if (urlSyncTimerRef.current !== null) {
+        window.clearTimeout(urlSyncTimerRef.current);
+      }
+    };
+  }, []);
+
+  const syncUrlParams = useCallback(
+    (next: WardrobeFilters, immediate = false) => {
+      if (typeof window === 'undefined') return;
+      const writeUrl = () => {
+        const qs = serializeFiltersToSearchParams(next).toString();
+        const nextUrl = qs ? `${pathname}?${qs}` : pathname;
+        window.history.replaceState(window.history.state, '', nextUrl);
+      };
+      if (urlSyncTimerRef.current !== null) {
+        window.clearTimeout(urlSyncTimerRef.current);
+        urlSyncTimerRef.current = null;
+      }
+      if (immediate) {
+        writeUrl();
+      } else {
+        urlSyncTimerRef.current = window.setTimeout(writeUrl, 220);
+      }
+    },
+    [pathname],
+  );
 
   const updateFilters = useCallback(
     (patch: Partial<WardrobeFilters>) => {
@@ -75,18 +105,17 @@ export function MyVaultWorkspace({
         if (patch.category !== undefined && patch.category !== prev.category) {
           next.subcategory = 'all';
         }
-        const qs = serializeFiltersToSearchParams(next).toString();
-        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+        syncUrlParams(next, patch.q === undefined);
         return next;
       });
     },
-    [pathname, router],
+    [syncUrlParams],
   );
 
   const resetAllFilters = useCallback(() => {
     setFilters(DEFAULT_WARDROBE_FILTERS);
-    router.replace(pathname, { scroll: false });
-  }, [pathname, router]);
+    syncUrlParams(DEFAULT_WARDROBE_FILTERS, true);
+  }, [syncUrlParams]);
 
   const filteredItems = useMemo(() => filterAndSortWardrobeItems(items, filters), [items, filters]);
 
@@ -114,19 +143,31 @@ export function MyVaultWorkspace({
     patch: Record<string, unknown>,
     toastTitle?: string,
   ) {
-    const res = await fetch(`/api/wardrobe/items/${item.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    });
-    const json = (await res.json()) as { item?: WardrobeItem; error?: string };
-    if (!res.ok || !json.item) {
-      pushToast({ tone: 'error', title: json.error ?? 'Update failed' });
-      return;
-    }
-    setItems((prev) => prev.map((row) => (row.id === json.item!.id ? json.item! : row)));
-    if (toastTitle) {
-      pushToast({ tone: 'success', title: toastTitle });
+    if (patchingIds.has(item.id)) return;
+    setPatchingIds((prev) => new Set(prev).add(item.id));
+    try {
+      const res = await fetch(`/api/wardrobe/items/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      const json = (await res.json()) as { item?: WardrobeItem; error?: string };
+      if (!res.ok || !json.item) {
+        pushToast({ tone: 'error', title: json.error ?? 'Update failed' });
+        return;
+      }
+      setItems((prev) => prev.map((row) => (row.id === json.item!.id ? json.item! : row)));
+      if (toastTitle) {
+        pushToast({ tone: 'success', title: toastTitle });
+      }
+    } catch {
+      pushToast({ tone: 'error', title: 'Network error while updating piece' });
+    } finally {
+      setPatchingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
     }
   }
 

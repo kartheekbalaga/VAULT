@@ -199,8 +199,36 @@ export async function getSavedOutfitByIdForProfile(
   outfitId: string,
   profileId: string,
 ): Promise<SavedOutfit | null> {
-  const outfits = await listSavedOutfitsForProfile(supabase, profileId);
-  return outfits.find((o) => o.id === outfitId) ?? null;
+  const { data, error } = await supabase
+    .from('outfits')
+    .select(OUTFIT_SELECT)
+    .eq('id', outfitId)
+    .eq('profile_id', profileId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to load saved outfit: ${error.message}`);
+  }
+  if (!data) return null;
+
+  const row = data as RawOutfitRow;
+  const itemIds = [
+    ...new Set(
+      (row.outfit_items ?? [])
+        .map((s) => s.wardrobe_item_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+
+  const [extras, allWardrobe] = await Promise.all([
+    loadProfileOutfitExtras(supabase, profileId, [row]),
+    itemIds.length > 0
+      ? listWardrobeItemsForProfile(supabase, profileId, { signUrls: true })
+      : Promise.resolve([]),
+  ]);
+
+  const itemsById = new Map(allWardrobe.map((i) => [i.id, i]));
+  return hydrateOutfitRows([row], itemsById, extras)[0] ?? null;
 }
 
 export async function listOutfitHistoryForProfile(

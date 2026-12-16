@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { toFriendlyApiError } from '@/lib/errors';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
 import {
   WARDROBE_BUCKET,
@@ -95,7 +96,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
             { status: 400 },
           );
         }
-        updates.purchase_price = Math.round(parsed * 100) / 100;
+        updates.purchase_price = parsed > 0 ? Math.round(parsed * 100) / 100 : null;
       }
     }
     if (body.status && VALID_STATUSES.has(body.status)) {
@@ -108,7 +109,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       updates.archived_at = body.archived ? new Date().toISOString() : null;
     }
 
-    const { data, error } = await ctx.supabase
+    let { data, error } = await ctx.supabase
       .from('wardrobe_items')
       .update(updates)
       .eq('id', id)
@@ -116,8 +117,45 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       .select('id')
       .maybeSingle();
 
+    if (error && error.message.includes('purchase_price') && updates.purchase_price === null) {
+      const retryUpdates = { ...updates };
+      delete retryUpdates.purchase_price;
+      if (Object.keys(retryUpdates).length > 0) {
+        const retry = await ctx.supabase
+          .from('wardrobe_items')
+          .update(retryUpdates)
+          .eq('id', id)
+          .eq('profile_id', ctx.activeProfile.id)
+          .select('id')
+          .maybeSingle();
+        data = retry.data;
+        error = retry.error;
+      } else {
+        data = { id };
+        error = null;
+      }
+    }
+
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      if (error.message.includes('purchase_price')) {
+        return NextResponse.json(
+          {
+            error:
+              'Purchase price column is missing in Supabase. Run supabase/STABILIZATION_SYNC.sql in Supabase SQL Editor.',
+          },
+          { status: 400 },
+        );
+      }
+      return NextResponse.json(
+        {
+          error: toFriendlyApiError(
+            'api.wardrobe.items.patch',
+            error,
+            'Could not update wardrobe piece.',
+          ),
+        },
+        { status: 400 },
+      );
     }
     if (!data) {
       return NextResponse.json({ error: 'Wardrobe item not found' }, { status: 404 });
@@ -126,8 +164,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const item = await getWardrobeItemByIdForProfile(ctx.supabase, id, ctx.activeProfile.id);
     return NextResponse.json({ item }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to update wardrobe item';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: toFriendlyApiError('api.wardrobe.items.patch', err, 'Failed to update wardrobe item') },
+      { status: 500 },
+    );
   }
 }
 

@@ -165,7 +165,7 @@ export function computeLearnedStyleFromSignals(input: ComputeSignalsInput): Lear
 
   // 4. Recommendation feedback (likes & rejects)
   for (const fb of feedback) {
-    const sign = fb.decision === 'like' ? 1 : -1;
+    const sign = fb.feedback_type === 'like' ? 1 : -1;
     const itemDelta = sign * 2;
     const attrDelta = sign * 1.2;
 

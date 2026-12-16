@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase/env';
+
+export const maxDuration = 30;
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { getImageGenerator } from '@/lib/ai/gemini-image-gen';
 import { requireActiveWardrobeContext } from '@/features/wardrobe/server';
@@ -64,10 +66,11 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       return NextResponse.json({ error: 'Image job not found' }, { status: 404 });
     }
 
-    void processImageJob(ctx.supabase, job.id, ctx.activeProfile.id, generator);
+    const finalJob =
+      (await processImageJob(ctx.supabase, job.id, ctx.activeProfile.id, generator)) ?? job;
 
     return NextResponse.json(
-      { available: true, job },
+      { available: true, job: finalJob },
       { status: 202, headers: { 'Cache-Control': 'private, no-store' } },
     );
   } catch (err) {

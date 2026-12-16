@@ -79,7 +79,7 @@ export function AuthForm({ mode, supabaseConfigured, nextPath = '/profiles' }: A
             title: 'Family Vault created',
             description: 'Add your household profiles to begin.',
           });
-          router.push('/profiles');
+          router.replace('/profiles');
           router.refresh();
         } else {
           setConfirmationSent(true);
@@ -105,7 +105,7 @@ export function AuthForm({ mode, supabaseConfigured, nextPath = '/profiles' }: A
           title: 'Welcome back to VAULT',
           description: 'Select a family profile to enter.',
         });
-        router.push(nextPath.startsWith('/') ? nextPath : '/profiles');
+        router.replace(nextPath.startsWith('/') ? nextPath : '/profiles');
         router.refresh();
       }
     } catch (err) {
